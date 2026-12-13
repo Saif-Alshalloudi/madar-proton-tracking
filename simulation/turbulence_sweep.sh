@@ -60,8 +60,5 @@ case "$mode" in
         --output "${stem}_finish.json" --events "${stem}_finish.npz"
     done
     ;;
-  plot)
-    env -u PYTHONHOME -u PYTHONPATH "$py" turbulence_sweep.py plot --n "$N" --grid-seed "$GRID_SEED" --step "$STEP"
-    ;;
-  *) echo "Usage: bash turbulence_sweep.sh grids|submit|finish|plot [10|rest|all]" >&2; exit 2;;
+  *) echo "Usage: bash turbulence_sweep.sh grids|submit|finish [10|rest|all]" >&2; exit 2;;
 esac

@@ -17,11 +17,11 @@ import sys
 import tempfile
 import time
 
-Z = (.001, .01, .1, 1., 2., 4.)
+Z = (.001, .01, .1, 1.)
 E = (2, 20)
-B = (0., .001, .01, .1, 1., 10.)
+B = (.001, .01, .1, 1., 10.)
 N = (1000, 10000, 1000000)
-SMOKE = ((.001, 2, 10.), (.01, 20, 0.), (.01, 20, 1.))
+SMOKE = ((.001, 2, 10.), (.01, 20, .001), (.01, 20, 1.))
 BENCH = ((.1, 2, 10.),)
 FILES = ('run.py', 'track_cpu.cpp', 'track_gpu.cu', 'pilot_core.h', 'magnetic.h')
 BASE = Path(__file__).resolve().parent
@@ -80,7 +80,7 @@ def init(args, root):
         if not (pilot/f).is_file():
             raise ValueError(f'Missing solver source {pilot/f}; run init from madar_proton_pilot')
     fields={}
-    for b in B[1:]:
+    for b in B:
         path=grid/f'B{tag(b)}_n256_s43.npy'
         if not path.is_file():
             raise ValueError(f'Missing existing turbulence grid {path}')
@@ -120,7 +120,8 @@ def submit(args,root,cfg):
             'large':lambda c:c['particles']==1000000}
     if args.gpu_limit<1 or args.cpu_limit<1:
         raise ValueError('Concurrency limits must be positive')
-    rows=[c for c in cfg['cases'] if groups[args.tier](c)]
+    rows=[c for c in cfg['cases'] if c['z_label'] in Z and c['b_ng'] in B
+          and groups[args.tier](c)]
     if args.ids:
         wanted={int(i) for i in args.ids.split(',')}
         if wanted-{c['index'] for c in rows}:
@@ -200,6 +201,8 @@ def stage(kind,root,cfg,index):
         return
     c=cfg['cases'][index]
     assert c['index']==index
+    if c['z_label'] not in Z or c['b_ng'] not in B:
+        raise ValueError('Case is outside the released sweep')
     queue,summary=paths(root,c)
     queue.parent.mkdir(exist_ok=True)
     with (root/'locks'/f'{kind}-{index}').open('a') as lock:

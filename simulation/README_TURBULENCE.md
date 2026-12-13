@@ -1,4 +1,4 @@
-# Madar: 0 to 10 nG turbulent-field plots
+# Magnetic-field grids and step-size validation
 
 This add-on uses the **existing first-interaction hybrid pilot**, at 200 EeV,
 10,000 injected protons, redshift zero, a 20 Mpc shell, pilot particle seed 42,
@@ -76,8 +76,8 @@ env -u PYTHONHOME -u PYTHONPATH "$HOME/venvs/crpropa_madar_py39/bin/python" \
 
 Check the changed outcomes and paired angle differences against the
 scale you need. If they are too large, use the finer step or halve again
-before interpreting the plots. To use 0.025 for all cases, prefix `STEP=0.025`
-for the remaining **submit, finish and plot** commands below.
+before interpreting the angular results. To use 0.025 for all cases, prefix `STEP=0.025`
+for the remaining **submit and finish** commands below.
 
 ```bash
 bash turbulence_sweep.sh submit rest
@@ -102,31 +102,4 @@ This reads the GPU queues and runs one native SOPHIA interaction per first
 hit. It does not change any queue. Finer 10 nG queue needs no CPU finish
 unless included in the final set.
 
-## 5. Make the plots on Madar
-
-If Matplotlib is not already installed in the Python 3.9 venv, install it
-once using the same venv (prefer the Madar-approved wheel cache if needed):
-
-```bash
-v="$HOME/venvs/crpropa_madar_py39"
-env -u PYTHONHOME -u PYTHONPATH "$v/bin/python" -c 'import matplotlib' ||
-  env -u PYTHONHOME -u PYTHONPATH "$v/bin/python" -m pip install --only-binary=:all: 'matplotlib<3.10'
-bash turbulence_sweep.sh plot
-ls -lh out/turbulence_sweep/plots_n256_s43_h0.05/
-```
-
-Outputs: `field_comparison.png/.pdf` (yield, arrival-angle quantiles, tracker
-timings and CPU finish timing), `neutrino_spectra.png/.pdf` (common log-energy
-bins and neutrinos per proton per energy decade), and `summary.csv` (all
-counts and timings). The zero-field angle is physically zero; machine
-roundoff is plotted as zero on the symmetric log scale. The angle is the
-daughter direction relative to the local outward shell normal, not the
-proton's turn angle. First-hit ray angles count one per parent; neutrino angles
-count all retained daughters. B values are labels, including the exact
-zero-field control.
-
-This plots a single realization. To make a claim about turbulence rather than
-one realization, repeat with multiple independent grid seeds and compare
-strengths within each seed. Repeated paired timed runs are needed for a
-performance claim; the timing panel is a one-job measurement per field,
-excludes compilation, and is not an end-to-end speedup.
+For the paper figures, run `bash reproduce.sh` from the repository root.

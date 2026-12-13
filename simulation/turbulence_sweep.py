@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Field preparation and analysis for the existing 200 EeV Madar hybrid pilot."""
 import argparse
-import csv
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -63,113 +62,6 @@ def grids(n, seed, tags):
 def angles(track, r):
     return np.degrees(np.arcsin(np.clip(np.linalg.norm(np.cross(track[:,:3],track[:,3:6]),axis=1)/r,0,1)))
 
-def load_cases(n, seed, step):
-    accum = []
-    for tag,b in FIELDS:
-        if b:
-            stem = ROOT/f"B{tag}_n{n}_s{seed}_h{step}"
-            qpath, ep, jp = (Path(str(stem)+s) for s in ("_queue.npz","_finish.npz","_finish.json"))
-        else:
-            qpath, ep, jp = map(Path, ("out/straight_queue.npz","out/straight_finish.npz","out/straight_finish.json"))
-        j = json.loads(jp.read_text())
-        with np.load(qpath,allow_pickle=False) as q:
-            t = json.loads(q["tracker"].item())
-            p = json.loads(q["physics"].item())
-            tracks, ch = q["tracks"], q["channels"]
-        if j["tracker"] != t or j["physics"] != p or p["energy_eev"] != 200 or p["redshift"] != 0:
-            raise ValueError(f"Physics or metadata mismatch: {stem if b else qpath}")
-        if t["shell_mpc"] != 20 or t["particles"] != 10000 or t["seed"] != 42 or not t["matched_tracker_parity"]["statuses_identical"]:
-            raise ValueError(f"Queue is not the expected matched pilot: {qpath}")
-        if b and (t["field_grid_n"] != n or t["spacing_mpc"] != SPACING or t["step_mpc"] != float(step) or
-                  Path(t["field"]).name != f"B{tag}_n{n}_s{seed}.npy"):
-            raise ValueError(f"Unexpected field or step: {qpath}")
-        if not b and (t["field"] != "none" or t["field_grid_n"] != 0):
-            raise ValueError("Zero-field reference is not actually zero field.")
-        with np.load(ep,allow_pickle=False) as data:
-            nu = data["neutrinos"]
-            if json.loads(data["metadata"].item()) != j or not np.array_equal(tracks,data["tracks"]) or not np.array_equal(ch,data["channels"]):
-                raise ValueError(f"Finish archive doesn't match queue/summary: {ep}")
-        if b:
-            base = accum[0]
-            if p != base["physics"] or not np.array_equal(ch,base["channels"]) or t["path_cap_mpc"] != base["cap"] or j["min_neutrino_eev"] != base["floor"]:
-                raise ValueError(f"Inputs are not comparable: {qpath}")
-        hit = tracks[:,7] == 1
-        ray = angles(tracks[hit],20)
-        spec = nu["energy_eev"]
-        nq = np.quantile(nu["angle_deg"], [.5,.68,.95]).tolist() if len(nu) else [float("nan")]*3
-        geom = np.quantile(ray,[.5,.68,.95]).tolist() if len(ray) else [float("nan")]*3
-        e50 = float(np.median(spec)) if len(spec) else float("nan")
-        m = t["tracking_timing"]; cpu = m["cpu"]["wall_s"]; gpu = m["gpu"]["wall_s"]
-        row = dict(Brms_nG=b,primaries=len(tracks),interactions=int(hit.sum()),shell=int((tracks[:,7]==0).sum()),
-                   cap=int((tracks[:,7]==2).sum()),neutrinos=len(spec),yield_per_proton=len(spec)/len(tracks),
-                   energy_median_EeV=e50,nu_p50_deg=nq[0],nu_p68_deg=nq[1],nu_p95_deg=nq[2],
-                   ray_p50_deg=geom[0],ray_p68_deg=geom[1],ray_p95_deg=geom[2],
-                   cpu_tracker_ms=1000*cpu,h200_tracker_ms=1000*gpu,h200_kernel_ms=1000*m["gpu"]["kernel_s"],
-                   tracker_speedup=cpu/gpu,cpu_threads_requested=m["cpu"]["threads_requested"],
-                   cpu_finish_s=j["native_finish_with_geometry_s"],tracker_max_abs_delta=t["matched_tracker_parity"]["max_abs_delta"])
-        accum.append(dict(row=row,cap=t["path_cap_mpc"],floor=j["min_neutrino_eev"],physics=p,channels=ch,
-                          e=spec,ray=ray,nu=nu["angle_deg"],label=f"{b:g}",
-                          tag=tag))
-    return accum
-
-def plots(n, seed, step):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    data = load_cases(n,seed,step)
-    out = ROOT/f"plots_n{n}_s{seed}_h{step}"
-    out.mkdir(parents=True,exist_ok=True)
-    rows = [d["row"] for d in data]
-    with (out/"summary.csv").open("w", newline="") as f:
-        w=csv.DictWriter(f,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
-    x=np.arange(len(rows))
-    labels=[d["label"] for d in data]
-    vals=lambda key: [r[key] for r in rows]
-    fig, axs=plt.subplots(2,2,figsize=(10,7),constrained_layout=True)
-    ax=axs[0,0]
-    ax.plot(x,vals("yield_per_proton"),"o-",color="C0")
-    ax.set_ylabel("Neutrinos / injected proton")
-    ax=axs[0,1]
-    for key,label,style in (("ray_p50_deg","First-hit ray median",":"),
-                            ("nu_p50_deg","Detected neutrino median","-"),
-                            ("nu_p95_deg","Detected neutrino p95","--")):
-        y=np.array(vals(key)); y[np.abs(y)<1e-10]=0
-        ax.plot(x,y,style,marker="o",label=label)
-    ax.set_yscale("symlog",linthresh=1e-5)
-    ax.set_ylabel("Arrival angle to shell normal (deg)")
-    ax.legend(fontsize=8)
-    ax=axs[1,0]
-    for key,label in (("cpu_tracker_ms","CPU tracker"),("h200_tracker_ms","H200 incl. transfers"),
-                      ("h200_kernel_ms","H200 kernel")):
-        ax.plot(x,vals(key),marker="o",label=label)
-    ax.set_yscale("log")
-    ax.set_ylabel("Single tracking measurement (ms)")
-    ax.legend(fontsize=8)
-    ax=axs[1,1]
-    ax.plot(x,vals("cpu_finish_s"),"o-",color="C3")
-    ax.set_ylabel("CPU SOPHIA + geometry (s)")
-    for ax in axs.flat:
-        ax.set_xticks(x,labels)
-        ax.set_xlabel("Grid RMS field (nG); 0 = field off")
-        ax.grid(alpha=.2)
-    fig.suptitle(f"200 EeV proton pilot | 20 Mpc | one grid seed {seed} | first interaction only")
-    fig.savefig(out/"field_comparison.png", dpi=180); fig.savefig(out/"field_comparison.pdf")
-    plt.close(fig)
-    fig, ax=plt.subplots(figsize=(8,5),constrained_layout=True)
-    bins=np.geomspace(data[0]["floor"],200,33)
-    for d in data:
-        if np.any((d["e"]<bins[0])|(d["e"]>bins[-1])):
-            raise ValueError("Neutrino energies outside the spectrum bins.")
-        y,_=np.histogram(d["e"],bins)
-        density=y/(d["row"]["primaries"]*np.diff(np.log10(bins)))
-        ax.stairs(density,bins,label=d["label"]+" nG")
-    ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlabel("Neutrino energy at shell (EeV)"); ax.set_ylabel("Neutrinos / proton / energy decade")
-    ax.legend(ncol=2); ax.grid(alpha=.2)
-    fig.savefig(out/"neutrino_spectra.png",dpi=180); fig.savefig(out/"neutrino_spectra.pdf")
-    plt.close(fig)
-    print(out)
-
 def check_step(n, seed, coarse, fine):
     def read(step):
         path = ROOT/f"B10_n{n}_s{seed}_h{step}_queue.npz"
@@ -194,12 +86,10 @@ def check_step(n, seed, coarse, fine):
 if __name__ == "__main__":
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="mode",required=True)
-    for name in ("grids","plot","check-step"):
+    for name in ("grids","check-step"):
         s=sub.add_parser(name); s.add_argument("--n",type=int,default=256); s.add_argument("--grid-seed",type=int,default=43)
         if name=="grids": s.add_argument("--tags",nargs="+",choices=[a for a,b in FIELDS[1:]],default=[a for a,b in FIELDS[1:]])
-        elif name=="plot": s.add_argument("--step",default="0.05")
         else: s.add_argument("--coarse",default="0.05"); s.add_argument("--fine",default="0.025")
     a=p.parse_args()
     if a.mode=="grids": grids(a.n,a.grid_seed,a.tags)
-    elif a.mode=="plot": plots(a.n,a.grid_seed,a.step)
     else: check_step(a.n,a.grid_seed,a.coarse,a.fine)
