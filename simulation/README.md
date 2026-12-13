@@ -1,130 +1,78 @@
-# Madar proton sweep: 216 cases
+# Madar proton tracking benchmark: 240 cases
+
+This benchmark compares matched OpenMP and CUDA first-interaction proton tracking, followed by CRPropa 3.2.1/SOPHIA event generation and neutrino processing on the CPU.
 
 | Axis | Values |
 |---|---|
-| RMS B (nG) | 0, 0.001, 0.01, 0.1, 1, 10 |
-| Injected proton energy (EeV) | 2, 20 |
-| Shell redshift label | 0.001, 0.01, 0.1, 1, 2, 4 |
-| Injected protons | 1,000; 10,000; 1,000,000 |
+| Injected proton energy (EeV) | 2, 20, 200 |
+| Injected protons | 1,000; 10,000; 100,000; 1,000,000 |
+| RMS magnetic field (nG) | 0.001, 0.01, 0.1, 1, 10 |
+| Observer-shell redshift label | 0.001, 0.01, 0.1, 1 |
 
-Each case has a CPU and H200 tracking pass on identical inputs in one Slurm
-task. Its dependent single-core CPU task runs native CRPropa/SOPHIA
-at the tracked first-interaction candidates. One CPU job generates both rate
-tables. Neutrino energies are outputs; nominal bands are centered on 100 PeV
-and 1 EeV, with edges center × 10^(±0.25). All neutrinos above 100 TeV are
-also summarized. Empty bins have no angle, not a zero angle.
+The release combines 120 base cases, 20 additional 20 EeV cases at 100,000 protons, and 100 extended cases covering 2 EeV at 100,000 protons and all 200 EeV workloads. The zero-field control is separate from the 240-case production sweep.
 
-## 1. Initialize and smoke test
+## Reproduce the paper figures
 
-Upload the ZIP into your existing madar_proton_pilot directory on Madar,
-then run from that directory on the login node:
+From the **repository root**, using Python 3.13 as in the plotting environment:
 
-    unzip -n madar_proton_matrix.zip
-    python3.9 proton_matrix/sweep.py init
-    python3.9 proton_matrix/sweep.py submit smoke --dry-run
-    python3.9 proton_matrix/sweep.py submit smoke
+```bash
+python3.13 -m venv "$HOME/.venvs/madar-plots"
+"$HOME/.venvs/madar-plots/bin/python" -m pip install -r environment/requirements-plot.txt
+PYTHON="$HOME/.venvs/madar-plots/bin/python" bash reproduce.sh
+```
 
-The five existing out/turbulence_sweep/grids/B*_n256_s43.npy files are
-required; use init --grids /absolute/path if needed. The solver is copied
-into out/proton_matrix/solver; earlier scripts and outputs are untouched.
-The immutable design is recorded in matrix.json and matrix.csv under
-out/proton_matrix. Job IDs appear in submitted.jsonl and in the terminal.
-Use the printed sacct command. The smoke checks both proton energies,
-zero field and nonzero turbulence. Keep the bundle and output tree in place
-while jobs are pending.
+The script reads the archived data in `data/` and writes PDFs and PNGs under `figures/`. No Slurm allocation, GPU, or CRPropa installation is needed to regenerate the figures. Keep the split results CSVs and `data/cpu_scaling.csv`: the current plotters read them directly. The combined 240-case table and manifest are convenient for analysis and inspection.
 
-Defaults: account kuin0124, CPU partition prod, GPU partition gpu,
-one NVIDIA H200, four host cores and 24 GB for tracking, one CPU core and
-12 GB for finishing. One GPU task and up to four CPU finish tasks run
-concurrently per array. Use submit --help to override account, partitions,
-GRES, walltime or concurrency. The wrapper uses the same CRPropa Python 3.9
-and H200 CuPy environments as the earlier pilot. Override as needed via
-MADAR_CPU_PYTHON, MADAR_CRPROPA_PYTHONPATH, MADAR_GPU_MODULES and MADAR_GPU_VENV.
+## Rerun the simulations on Madar
 
-## 2. Stress test before scaling
+Run the commands below from **`simulation/`**. The production sweep requires five pre-generated field grids in `out/turbulence_sweep/grids/`. See [field generation and step-size validation](README_TURBULENCE.md) for setup. Use a fresh output tree; the matrix indices in this release differ from the original 216-case pilot. The Slurm wrappers assume access to the Madar CPU and H200 software environments. Set `MADAR_ACCOUNT` to an account you can submit under and review the local partition, GPU resource, and wall-time settings.
 
-After smoke completion:
+### Initialize and check the submission plan
 
-    python3.9 proton_matrix/sweep.py collect
-    python3.9 proton_matrix/sweep.py submit stress
+```bash
+cd simulation
+python3.9 sweep.py init
+python3.9 sweep_100k.py init
+python3.9 sweep_extended.py init
 
-This tests 10,000 protons at 2 EeV, 10 nG, shell label 0.1. Before using
-strong-field angles, compare default 0.025 Mpc steps with half the step:
+python3.9 sweep.py submit smoke --dry-run
+python3.9 sweep_100k.py submit smoke --dry-run
+python3.9 sweep_extended.py submit smoke --dry-run
+```
 
-    python3.9 proton_matrix/sweep.py --root out/proton_matrix_fine init --step 0.0125
-    python3.9 proton_matrix/sweep.py --root out/proton_matrix_fine submit stress
-    python3.9 proton_matrix/sweep.py --root out/proton_matrix_fine collect
+The initializers should report **120**, **20**, and **100** cases. The two supplemental sweeps reuse the base solver snapshot, so initialize the base sweep first. Dry runs print Slurm commands without submitting jobs. To run a smoke test, remove `--dry-run` from that command and wait for the tracking and finishing jobs to complete.
 
-Compare matching rows for parent outcomes and (where populated) angular
-statistics. Rare target bins may have no detections even in a valid run.
-The default step is a starting point, not a full-grid convergence claim.
-Once both queues exist, compare the same parent tracks directly:
+### Run and collect
 
-    "$HOME/venvs/crpropa_madar_py39/bin/python" proton_matrix/check_step.py \
-      out/proton_matrix/cases/N10000_z0p1_p2_B10/queue.npz \
-      out/proton_matrix_fine/cases/N10000_z0p1_p2_B10/queue.npz
+Start with `python3.9 sweep.py submit small` for the 1,000- and 10,000-proton base cases. After they finish, run `python3.9 sweep.py collect`, then `python3.9 sweep.py submit large` for the million-proton cases. The base launcher requires matching completed 10,000-proton cases before submitting new million-proton cases.
 
-If the step sensitivity matters for your science tolerance, create a fresh
-root with the finer step and use that same root for all production cases.
+Use `submit all` for `sweep_100k.py` and `sweep_extended.py` after checking each smoke test. Check `submit --help` for concurrency and wall-time options; some CPU finishing jobs can take hours. Use the current `matrix.csv` if selecting cases with `--ids`. Do not resubmit jobs that are still running.
 
-## 3. Run in two waves
+After the jobs finish, collect each sweep:
 
-    python3.9 proton_matrix/sweep.py submit small
+```bash
+python3.9 sweep.py collect
+python3.9 sweep_100k.py collect
+python3.9 sweep_extended.py collect
+```
 
-This covers up to 144 cases at 1k and 10k, skipping completed smoke/stress
-cases. Once complete, collect and inspect cpu_tracker_s, h200_tracker_s,
-and native_finish_s. As a rough starting point, use 100 times the
-particle-dependent costs of the matching 10k case for 1M planning. Check the
-partition limits and run one large case before the rest:
+New results go under `simulation/out/`; these commands do not overwrite the archived paper tables under `data/`. For a separate OpenMP scaling run on the `prod` partition, use `cpu_scale.py`. The command below only prints the submission plan; review it before replacing `--dry-run` with `--submit`.
 
-    python3.9 proton_matrix/sweep.py collect
-    python3.9 proton_matrix/sweep.py submit large --ids 152 --dry-run
-    python3.9 proton_matrix/sweep.py submit large --ids 152
+```bash
+python3.9 cpu_scale.py submit smoke --partitions prod \
+  --threads 1,2,4,8,16,32,64,128 --dry-run
+```
 
-Row 152 is 1M, 20 EeV, shell label 0.001, B=0.01 nG. Check its timing and
-memory limits. When ready:
+### Code and validation
 
-    python3.9 proton_matrix/sweep.py submit large
+- `run.py`, `track_cpu.cpp`, `track_gpu.cu`, `pilot_core.h`, and `magnetic.h` implement the solver and shared tracking logic.
+- `test_pilot.py` and `native_reference.py` provide correctness checks. Run `python -m unittest test_pilot` from `simulation/` in the configured simulation environment.
+- The default tracking step is 0.025 Mpc. The documented step-size check covers a separate high-field case; it does not establish convergence across the full matrix.
 
-A completed matching 10k baseline is required for new 1M cases by default.
-Use --ids to stage a subset or retry failed tasks, and --gpu-time / --cpu-time
-to request more time if allowed. Default time limits per stage are 30 min
-for small cases and 2 h for large. No second submission for the same case
-while the first is still in flight. Already completed cases are skipped.
-For a finish failure with an existing queue, use submit small --finish-only
---ids ID (or large for a 1M case) after the first attempt has ended. A timeout
-is not a physics result. Expect about 4.8 GB of queue data plus logs and
-small JSON files. Full daughter-event archives are not saved.
+## What the results measure
 
-## 4. Compare
+The benchmark tracks protons until the first sampled interaction, observer-shell crossing, or accumulated path cap. The shell label sets the comoving radius; the path cap uses the distance corresponding to the label plus 0.2. Interaction rates use present-day backgrounds at physical redshift zero. There is no active cosmological evolution, adiabatic energy loss, or repeated hadronic cascade. The (256^3) magnetic grid has 0.2 Mpc spacing and repeats every 51.2 Mpc.
 
-    python3.9 proton_matrix/sweep.py collect
-    "$HOME/venvs/crpropa_madar_py39/bin/python" \
-        proton_matrix/plot.py out/proton_matrix/results.csv
+Neutrino energies are outputs. The nominal target-bin centers are 100 PeV, 1 EeV, and 10 EeV for the three proton energies, with half-width 0.25 dex. An empty bin has no mean angle.
 
-The CSV reports status, parent outcomes, actual neutrino medians, yields,
-mean angles, angular quantiles, fractions within 1°, H200 kernel and wall
-times, and separate CPU finish times. The two optional plots need NumPy and
-Matplotlib and show target-bin angles, yields, and tracking speedup.
-Tracking speedup includes H200 allocation and transfers. The separate
-tracking-plus-finish ratio adds the same CPU finish to each tracker; it
-does not include scheduler wait or all setup and I/O costs. These are
-single timing samples. One grid seed does not measure field-to-field variance.
-
-## Physics scope
-
-This is the existing fixed-z=0, first-interaction pilot, not the full
-cosmological CRPropa setup from the manuscript. Shell labels set only D_c(z)
-using H_0=67.3, Omega_m=0.315 and Omega_Lambda=0.685. The pilot keeps its
-D_c(z+0.2) accumulated-path cap; monitor cap losses. Interactions use present-day
-photon backgrounds. There is no active redshift evolution, adiabatic energy
-loss, repeated hadronic cascade or nuclear decay. The 256^3 grid at 0.2 Mpc
-spacing repeats every 51.2 Mpc. The largest shell is about 7,343 Mpc, so
-its field is heavily repeated. Use this as a controlled transport benchmark,
-not a physical prediction of the angular distribution at z=4.
-
-## Benchmark workflow
-
-
-
-This directory contains the OpenMP and CUDA proton trackers, the CRPropa/SOPHIA CPU finishing workflow, and the Madar sweep and correctness scripts.
+H200 tracking time includes allocation, transfers, and kernel execution. CPU finishing is timed separately. The estimated two-stage runtime adds the same measured CPU finishing time to each tracking path; it excludes scheduler wait, setup, compilation, and final output writes. The reported timings are single samples, and the field sweep uses one magnetic realization.
