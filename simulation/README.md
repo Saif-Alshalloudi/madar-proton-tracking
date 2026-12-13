@@ -122,3 +122,9 @@ loss, repeated hadronic cascade or nuclear decay. The 256^3 grid at 0.2 Mpc
 spacing repeats every 51.2 Mpc. The largest shell is about 7,343 Mpc, so
 its field is heavily repeated. Use this as a controlled transport benchmark,
 not a physical prediction of the angular distribution at z=4.
+
+## Benchmark workflow
+
+
+
+This directory contains the OpenMP and CUDA proton trackers, the CRPropa/SOPHIA CPU finishing workflow, and the Madar sweep and correctness scripts.
