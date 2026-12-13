@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "physics_redshift": 0,
+  "step_mpc": 0.025,
+  "seed": 42,
+  "spacing_mpc": 0.2,
+  "fields": {
+    "0p001": {
+      "path": "/dpc/teach0030/100061333/hpc_simple_project/madar_proton_pilot/out/turbulence_sweep/grids/B0p001_n256_s43.npy",
+      "sha256": "206226bc92d5f8bec46deea7fabee233ba3000c70478dc9576a8aebab0497210"
+    },
+    "0p01": {
+      "path": "/dpc/teach0030/100061333/hpc_simple_project/madar_proton_pilot/out/turbulence_sweep/grids/B0p01_n256_s43.npy",
+      "sha256": "803b0537287dd351f22d6018aef563cba85c970cb4e1d73d90ef97234a0acf22"
+    },
+    "0p1": {
+      "path": "/dpc/teach0030/100061333/hpc_simple_project/madar_proton_pilot/out/turbulence_sweep/grids/B0p1_n256_s43.npy",
+      "sha256": "69e56de1c1f02a80f103a0c5da73973dd2396677d0bf5956900818817e433bdd"
+    },
+    "1": {
+      "path": "/dpc/teach0030/100061333/hpc_simple_project/madar_proton_pilot/out/turbulence_sweep/grids/B1_n256_s43.npy",
+      "sha256": "12e67a5646c3fbc880654b21f85d939d4e3a1e9b10c281abc28271f3dce4d0c7"
+    },
+    "10": {
+      "path": "/dpc/teach0030/100061333/hpc_simple_project/madar_proton_pilot/out/turbulence_sweep/grids/B10_n256_s43.npy",
+      "sha256": "2b52807a10e30dca8ab79e5c20879c56ac3b4328d9bacd7937626a825227ee6d"
+    }
+  },
+  "solver_sha256": {
+    "run.py": "1b9386bf194d1e600584417b94d893ae9f18c58d849785742f379e7c00893d9c",
+    "track_cpu.cpp": "58e721ba170159a765bf12b88f8d1ac2335fc4421fc58ed3d5bb8a1940f9489f",
+    "track_gpu.cu": "7aef50b2ecd08d517b0db8e2ecabfcb644bf00f772ce89b3b698f5bf43644ad3",
+    "pilot_core.h": "47f6fa30b6def24b6b9205f8a451f94e4ab6e280c39a3815d28d03330a1c88f4",
+    "magnetic.h": "fb758dcfa64bb00b071580e5cff5714c5ff905f6ab72fcbaf2ccad75d7e0565b"
+  },
+  "nu_bin_half_width_dex": 0.25,
+  "cases": [
+    {
+      "index": 0,
+      "id": "N100000_z0p001_p20_B0p001",
+      "particles": 100000,
+      "z_label": 0.001,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.001,
+      "shell_mpc": 4.45351587367583,
+      "path_cap_mpc": 851.6322719886455
+    },
+    {
+      "index": 1,
+      "id": "N100000_z0p001_p20_B0p01",
+      "particles": 100000,
+      "z_label": 0.001,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.01,
+      "shell_mpc": 4.45351587367583,
+      "path_cap_mpc": 851.6322719886455
+    },
+    {
+      "index": 2,
+      "id": "N100000_z0p001_p20_B0p1",
+      "particles": 100000,
+      "z_label": 0.001,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.1,
+      "shell_mpc": 4.45351587367583,
+      "path_cap_mpc": 851.6322719886455
+    },
+    {
+      "index": 3,
+      "id": "N100000_z0p001_p20_B1",
+      "particles": 100000,
+      "z_label": 0.001,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 1.0,
+      "shell_mpc": 4.45351587367583,
+      "path_cap_mpc": 851.6322719886455
+    },
+    {
+      "index": 4,
+      "id": "N100000_z0p001_p20_B10",
+      "particles": 100000,
+      "z_label": 0.001,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 10.0,
+      "shell_mpc": 4.45351587367583,
+      "path_cap_mpc": 851.6322719886455
+    },
+    {
+      "index": 5,
+      "id": "N100000_z0p01_p20_B0p001",
+      "particles": 100000,
+      "z_label": 0.01,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.001,
+      "shell_mpc": 44.44024394238039,
+      "path_cap_mpc": 887.681138255255
+    },
+    {
+      "index": 6,
+      "id": "N100000_z0p01_p20_B0p01",
+      "particles": 100000,
+      "z_label": 0.01,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.01,
+      "shell_mpc": 44.44024394238039,
+      "path_cap_mpc": 887.681138255255
+    },
+    {
+      "index": 7,
+      "id": "N100000_z0p01_p20_B0p1",
+      "particles": 100000,
+      "z_label": 0.01,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.1,
+      "shell_mpc": 44.44024394238039,
+      "path_cap_mpc": 887.681138255255
+    },
+    {
+      "index": 8,
+      "id": "N100000_z0p01_p20_B1",
+      "particles": 100000,
+      "z_label": 0.01,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 1.0,
+      "shell_mpc": 44.44024394238039,
+      "path_cap_mpc": 887.681138255255
+    },
+    {
+      "index": 9,
+      "id": "N100000_z0p01_p20_B10",
+      "particles": 100000,
+      "z_label": 0.01,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 10.0,
+      "shell_mpc": 44.44024394238039,
+      "path_cap_mpc": 887.681138255255
+    },
+    {
+      "index": 10,
+      "id": "N100000_z0p1_p20_B0p001",
+      "particles": 100000,
+      "z_label": 0.1,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.001,
+      "shell_mpc": 434.7560332605111,
+      "path_cap_mpc": 1238.2815060687471
+    },
+    {
+      "index": 11,
+      "id": "N100000_z0p1_p20_B0p01",
+      "particles": 100000,
+      "z_label": 0.1,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.01,
+      "shell_mpc": 434.7560332605111,
+      "path_cap_mpc": 1238.2815060687471
+    },
+    {
+      "index": 12,
+      "id": "N100000_z0p1_p20_B0p1",
+      "particles": 100000,
+      "z_label": 0.1,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.1,
+      "shell_mpc": 434.7560332605111,
+      "path_cap_mpc": 1238.2815060687471
+    },
+    {
+      "index": 13,
+      "id": "N100000_z0p1_p20_B1",
+      "particles": 100000,
+      "z_label": 0.1,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 1.0,
+      "shell_mpc": 434.7560332605111,
+      "path_cap_mpc": 1238.2815060687471
+    },
+    {
+      "index": 14,
+      "id": "N100000_z0p1_p20_B10",
+      "particles": 100000,
+      "z_label": 0.1,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 10.0,
+      "shell_mpc": 434.7560332605111,
+      "path_cap_mpc": 1238.2815060687471
+    },
+    {
+      "index": 15,
+      "id": "N100000_z1_p20_B0p001",
+      "particles": 100000,
+      "z_label": 1.0,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.001,
+      "shell_mpc": 3406.316799839233,
+      "path_cap_mpc": 3876.0793925668613
+    },
+    {
+      "index": 16,
+      "id": "N100000_z1_p20_B0p01",
+      "particles": 100000,
+      "z_label": 1.0,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.01,
+      "shell_mpc": 3406.316799839233,
+      "path_cap_mpc": 3876.0793925668613
+    },
+    {
+      "index": 17,
+      "id": "N100000_z1_p20_B0p1",
+      "particles": 100000,
+      "z_label": 1.0,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 0.1,
+      "shell_mpc": 3406.316799839233,
+      "path_cap_mpc": 3876.0793925668613
+    },
+    {
+      "index": 18,
+      "id": "N100000_z1_p20_B1",
+      "particles": 100000,
+      "z_label": 1.0,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 1.0,
+      "shell_mpc": 3406.316799839233,
+      "path_cap_mpc": 3876.0793925668613
+    },
+    {
+      "index": 19,
+      "id": "N100000_z1_p20_B10",
+      "particles": 100000,
+      "z_label": 1.0,
+      "proton_eev": 20,
+      "nu_bin_center_eev": 1.0,
+      "b_ng": 10.0,
+      "shell_mpc": 3406.316799839233,
+      "path_cap_mpc": 3876.0793925668613
+    }
+  ]
+}
